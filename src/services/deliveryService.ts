@@ -24,6 +24,8 @@ export interface Delivery {
   deliveryAddress: string;
   pickupVideoUrl?: string;
   dropoffVideoUrl?: string;
+  pickupPhotos?: string[];
+  dropoffPhotos?: string[];
   status: string;
   requestStatus?: string;
   requestedAt?: string;
@@ -107,21 +109,20 @@ export const deliveryService = {
         .from('delivery_personnel')
         .select('*')
         .eq('phone_number', phoneNumber)
-        .eq('is_active', true)
-        .single();
+        .eq('is_active', true);
 
       if (error) {
         console.error('❌ Error fetching delivery person:', error);
         return null;
       }
 
-      if (!data) {
+      if (!data || data.length === 0) {
         console.log('❌ No delivery person found');
         return null;
       }
 
-      console.log('✅ Delivery person found:', data.name);
-      return mapDeliveryPersonFromDB(data);
+      console.log('✅ Delivery person found:', data[0].name);
+      return mapDeliveryPersonFromDB(data[0]);
     } catch (error) {
       console.error('❌ Error in getDeliveryPersonByPhone:', error);
       return null;
@@ -211,6 +212,71 @@ export const deliveryService = {
     } catch (error) {
       console.error('❌ Error in getAssignedDeliveries:', error);
       return [];
+    }
+  },
+
+  // Accept delivery request
+  async acceptDelivery(deliveryId: string, deliveryPersonId: string): Promise<boolean> {
+    try {
+      console.log('🚚 Accepting delivery:', deliveryId, 'by person:', deliveryPersonId);
+      
+      const { error } = await supabase
+        .from('deliveries')
+        .update({
+          request_status: 'accepted',
+          status: 'assigned',
+          delivery_person_id: deliveryPersonId,
+          accepted_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', deliveryId);
+
+      if (error) {
+        console.error('❌ Error accepting delivery:', error);
+        return false;
+      }
+
+      // Add tracking record
+      await this.addTrackingRecord(deliveryId, 'assigned', null, 'تم قبول طلب التوصيل');
+      
+      console.log('✅ Delivery accepted successfully');
+      return true;
+    } catch (error) {
+      console.error('❌ Error in acceptDelivery:', error);
+      return false;
+    }
+  },
+
+  // Reject delivery request
+  async rejectDelivery(deliveryId: string, deliveryPersonId: string, reason: string): Promise<boolean> {
+    try {
+      console.log('🚚 Rejecting delivery:', deliveryId, 'by person:', deliveryPersonId);
+      
+      const { error } = await supabase
+        .from('deliveries')
+        .update({
+          request_status: 'rejected',
+          status: 'cancelled',
+          delivery_person_id: deliveryPersonId,
+          rejected_at: new Date().toISOString(),
+          rejection_reason: reason,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', deliveryId);
+
+      if (error) {
+        console.error('❌ Error rejecting delivery:', error);
+        return false;
+      }
+
+      // Add tracking record
+      await this.addTrackingRecord(deliveryId, 'cancelled', null, `تم رفض طلب التوصيل: ${reason}`);
+      
+      console.log('✅ Delivery rejected successfully');
+      return true;
+    } catch (error) {
+      console.error('❌ Error in rejectDelivery:', error);
+      return false;
     }
   },
 
@@ -586,6 +652,91 @@ export const deliveryService = {
       return data || [];
     } catch (error) {
       console.error('❌ Error in getVideoRecordings:', error);
+      throw error;
+    }
+  },
+
+  // Upload photo to storage
+  async uploadPhoto(blob: Blob, fileName: string): Promise<string> {
+    try {
+      console.log('📸 Uploading photo:', fileName);
+      
+      const { data, error } = await supabase.storage
+        .from('delivery-photos')
+        .upload(fileName, blob);
+
+      if (error) {
+        console.error('❌ Error uploading photo:', error);
+        throw error;
+      }
+
+      const { data: urlData } = supabase.storage
+        .from('delivery-photos')
+        .getPublicUrl(fileName);
+
+      console.log('✅ Photo uploaded successfully:', urlData.publicUrl);
+      return urlData.publicUrl;
+    } catch (error) {
+      console.error('❌ Error in uploadPhoto:', error);
+      throw error;
+    }
+  },
+
+  // Record photo in database
+  async recordPhoto(
+    deliveryId: string,
+    photoType: 'pickup' | 'dropoff',
+    photoUrl: string,
+    photoNumber: number,
+    fileSize: number
+  ): Promise<void> {
+    try {
+      console.log('📸 Recording photo in database:', deliveryId, photoType, photoNumber);
+      
+      const { error } = await supabase
+        .from('photo_recordings')
+        .insert({
+          delivery_id: deliveryId,
+          photo_type: photoType,
+          photo_url: photoUrl,
+          photo_number: photoNumber,
+          file_size: fileSize,
+          recorded_at: new Date().toISOString(),
+        });
+
+      if (error) {
+        console.error('❌ Error recording photo:', error);
+        throw error;
+      }
+
+      console.log('✅ Photo recorded in database successfully');
+    } catch (error) {
+      console.error('❌ Error in recordPhoto:', error);
+      throw error;
+    }
+  },
+
+  // Get photo recordings for a delivery
+  async getPhotoRecordings(deliveryId: string): Promise<any[]> {
+    try {
+      console.log('📸 Fetching photo recordings for delivery:', deliveryId);
+      
+      const { data, error } = await supabase
+        .from('photo_recordings')
+        .select('*')
+        .eq('delivery_id', deliveryId)
+        .order('photo_type', { ascending: true })
+        .order('photo_number', { ascending: true });
+      
+      if (error) {
+        console.error('❌ Error fetching photo recordings:', error);
+        throw error;
+      }
+      
+      console.log('✅ Photo recordings fetched:', data?.length || 0, 'photos');
+      return data || [];
+    } catch (error) {
+      console.error('❌ Error in getPhotoRecordings:', error);
       throw error;
     }
   }

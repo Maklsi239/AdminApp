@@ -9,10 +9,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Camera } from 'expo-camera';
-import { Video } from 'expo-av';
 import { deliveryService, Delivery, DeliveryTracking } from '../services/deliveryService';
-import VideoRecorder from '../components/VideoRecorder';
+import PhotoCapture from '../components/PhotoCapture';
 
 interface DeliveryDetailsScreenProps {
   delivery: Delivery;
@@ -24,17 +22,14 @@ export const DeliveryDetailsScreen: React.FC<DeliveryDetailsScreenProps> = ({
   onBack,
 }) => {
   const [loading, setLoading] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [cameraRef, setCameraRef] = useState<Camera | null>(null);
-  const [showCamera, setShowCamera] = useState(false);
-  const [videoType, setVideoType] = useState<'pickup' | 'dropoff'>('pickup');
   const [trackingHistory, setTrackingHistory] = useState<DeliveryTracking[]>([]);
-  const [showVideoRecorder, setShowVideoRecorder] = useState(false);
-  const [videoRecordings, setVideoRecordings] = useState<any[]>([]);
+  const [showPhotoCapture, setShowPhotoCapture] = useState(false);
+  const [photoType, setPhotoType] = useState<'pickup' | 'dropoff'>('pickup');
+  const [photoRecordings, setPhotoRecordings] = useState<any[]>([]);
 
   useEffect(() => {
     loadTrackingHistory();
-    loadVideoRecordings();
+    loadPhotoRecordings();
   }, [delivery.id]);
 
   const loadTrackingHistory = async () => {
@@ -46,24 +41,24 @@ export const DeliveryDetailsScreen: React.FC<DeliveryDetailsScreenProps> = ({
     }
   };
 
-  const loadVideoRecordings = async () => {
+  const loadPhotoRecordings = async () => {
     try {
-      const recordings = await deliveryService.getVideoRecordings(delivery.id);
-      setVideoRecordings(recordings);
+      const recordings = await deliveryService.getPhotoRecordings(delivery.id);
+      setPhotoRecordings(recordings);
     } catch (error) {
-      console.error('❌ Error loading video recordings:', error);
+      console.error('❌ Error loading photo recordings:', error);
     }
   };
 
-  const handleRecordVideo = (type: 'pickup' | 'dropoff') => {
-    setVideoType(type);
-    setShowVideoRecorder(true);
+  const handleCapturePhotos = (type: 'pickup' | 'dropoff') => {
+    setPhotoType(type);
+    setShowPhotoCapture(true);
   };
 
-  const handleVideoRecorded = (videoUrl: string) => {
-    console.log('✅ Video recorded:', videoUrl);
-    loadVideoRecordings(); // Reload video recordings
-    setShowVideoRecorder(false);
+  const handlePhotosCaptured = (photoUrls: string[]) => {
+    console.log('✅ Photos captured:', photoUrls);
+    loadPhotoRecordings(); // Reload photo recordings
+    setShowPhotoCapture(false);
   };
 
   const updateStatus = async (newStatus: string) => {
@@ -178,51 +173,6 @@ export const DeliveryDetailsScreen: React.FC<DeliveryDetailsScreenProps> = ({
 
   const nextAction = getNextStatus(delivery.status);
 
-  if (showCamera) {
-    return (
-      <View style={styles.cameraContainer}>
-        <Camera
-          style={styles.camera}
-          type={Camera.Constants.Type.back}
-          ref={(ref) => setCameraRef(ref)}
-        >
-          <View style={styles.cameraOverlay}>
-            <View style={styles.cameraHeader}>
-              <TouchableOpacity
-                style={styles.cancelButton}
-                onPress={() => setShowCamera(false)}
-              >
-                <Ionicons name="close" size={24} color="white" />
-              </TouchableOpacity>
-              <Text style={styles.cameraTitle}>
-                {videoType === 'pickup' ? 'تسجيل استلام الحيوان' : 'تسجيل تسليم الحيوان'}
-              </Text>
-            </View>
-            
-            <View style={styles.cameraFooter}>
-              <TouchableOpacity
-                style={[styles.recordButton, recording && styles.recordingButton]}
-                onPress={recording ? stopVideoRecording : () => {
-                  setRecording(true);
-                  cameraRef?.recordAsync({ maxDuration: 30 });
-                }}
-              >
-                <Ionicons 
-                  name={recording ? "stop" : "videocam"} 
-                  size={32} 
-                  color="white" 
-                />
-              </TouchableOpacity>
-              <Text style={styles.recordText}>
-                {recording ? 'إيقاف التسجيل' : 'بدء التسجيل (30 ثانية)'}
-              </Text>
-            </View>
-          </View>
-        </Camera>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -275,32 +225,30 @@ export const DeliveryDetailsScreen: React.FC<DeliveryDetailsScreenProps> = ({
           </View>
         </View>
 
-        {/* Videos */}
+        {/* Photos */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>الفيديوهات</Text>
+          <Text style={styles.sectionTitle}>الصور</Text>
           
-          {/* Video Recordings List */}
-          {videoRecordings.length > 0 && (
-            <View style={styles.videoRecordingsList}>
-              {videoRecordings.map((recording, index) => (
-                <View key={recording.id} style={styles.videoRecordingItem}>
+          {/* Photo Recordings List */}
+          {photoRecordings.length > 0 && (
+            <View style={styles.photoRecordingsList}>
+              {photoRecordings.map((recording, index) => (
+                <View key={recording.id} style={styles.photoRecordingItem}>
                   <Ionicons 
-                    name={recording.recording_type === 'pickup' ? "arrow-down-circle" : "arrow-up-circle"} 
+                    name={recording.photo_type === 'pickup' ? "arrow-down-circle" : "arrow-up-circle"} 
                     size={20} 
                     color="#007AFF" 
                   />
-                  <View style={styles.videoRecordingInfo}>
-                    <Text style={styles.videoRecordingType}>
-                      {recording.recording_type === 'pickup' ? 'فيديو الاستلام' : 'فيديو التسليم'}
+                  <View style={styles.photoRecordingInfo}>
+                    <Text style={styles.photoRecordingType}>
+                      {recording.photo_type === 'pickup' ? 'صورة الاستلام' : 'صورة التسليم'} - صورة {recording.photo_number}
                     </Text>
-                    <Text style={styles.videoRecordingTime}>
+                    <Text style={styles.photoRecordingTime}>
                       {new Date(recording.recorded_at).toLocaleString('ar-SA')}
                     </Text>
-                    {recording.video_duration && (
-                      <Text style={styles.videoRecordingDuration}>
-                        المدة: {Math.floor(recording.video_duration / 60)}:{(recording.video_duration % 60).toString().padStart(2, '0')}
-                      </Text>
-                    )}
+                    <Text style={styles.photoRecordingNumber}>
+                      حجم الملف: {(recording.file_size / 1024).toFixed(1)} KB
+                    </Text>
                   </View>
                   <Ionicons name="checkmark-circle" size={20} color="#34C759" />
                 </View>
@@ -308,32 +256,32 @@ export const DeliveryDetailsScreen: React.FC<DeliveryDetailsScreenProps> = ({
             </View>
           )}
           
-          <View style={styles.videoButtons}>
+          <View style={styles.photoButtons}>
             <TouchableOpacity
-              style={[styles.videoButton, delivery.pickupVideoUrl && styles.videoButtonCompleted]}
-              onPress={() => handleRecordVideo('pickup')}
+              style={[styles.photoButton, photoRecordings.some(p => p.photo_type === 'pickup') && styles.photoButtonCompleted]}
+              onPress={() => handleCapturePhotos('pickup')}
             >
               <Ionicons 
-                name={delivery.pickupVideoUrl ? "checkmark-circle" : "videocam"} 
+                name={photoRecordings.some(p => p.photo_type === 'pickup') ? "checkmark-circle" : "camera"} 
                 size={24} 
-                color={delivery.pickupVideoUrl ? "#34C759" : "#007AFF"} 
+                color={photoRecordings.some(p => p.photo_type === 'pickup') ? "#34C759" : "#007AFF"} 
               />
-              <Text style={styles.videoButtonText}>
-                {delivery.pickupVideoUrl ? 'تم تسجيل الاستلام' : 'تسجيل الاستلام'}
+              <Text style={styles.photoButtonText}>
+                {photoRecordings.some(p => p.photo_type === 'pickup') ? 'تم تصوير الاستلام' : 'تصوير الاستلام'}
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.videoButton, delivery.dropoffVideoUrl && styles.videoButtonCompleted]}
-              onPress={() => handleRecordVideo('dropoff')}
+              style={[styles.photoButton, photoRecordings.some(p => p.photo_type === 'dropoff') && styles.photoButtonCompleted]}
+              onPress={() => handleCapturePhotos('dropoff')}
             >
               <Ionicons 
-                name={delivery.dropoffVideoUrl ? "checkmark-circle" : "videocam"} 
+                name={photoRecordings.some(p => p.photo_type === 'dropoff') ? "checkmark-circle" : "camera"} 
                 size={24} 
-                color={delivery.dropoffVideoUrl ? "#34C759" : "#007AFF"} 
+                color={photoRecordings.some(p => p.photo_type === 'dropoff') ? "#34C759" : "#007AFF"} 
               />
-              <Text style={styles.videoButtonText}>
-                {delivery.dropoffVideoUrl ? 'تم تسجيل التسليم' : 'تسجيل التسليم'}
+              <Text style={styles.photoButtonText}>
+                {photoRecordings.some(p => p.photo_type === 'dropoff') ? 'تم تصوير التسليم' : 'تصوير التسليم'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -379,13 +327,13 @@ export const DeliveryDetailsScreen: React.FC<DeliveryDetailsScreenProps> = ({
         </View>
       )}
 
-      {/* Video Recorder Modal */}
-      <VideoRecorder
-        visible={showVideoRecorder}
-        onClose={() => setShowVideoRecorder(false)}
-        onVideoRecorded={handleVideoRecorded}
+      {/* Photo Capture Modal */}
+      <PhotoCapture
+        visible={showPhotoCapture}
+        onClose={() => setShowPhotoCapture(false)}
+        onPhotosCaptured={handlePhotosCaptured}
         deliveryId={delivery.id}
-        recordingType={videoType}
+        captureType={photoType}
         deliveryPersonName={delivery.deliveryPersonName || 'موظف التوصيل'}
       />
     </View>
@@ -477,11 +425,11 @@ const styles = StyleSheet.create({
     color: '#666',
     lineHeight: 20,
   },
-  videoButtons: {
+  photoButtons: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  videoButton: {
+  photoButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -491,10 +439,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginHorizontal: 4,
   },
-  videoButtonCompleted: {
+  photoButtonCompleted: {
     backgroundColor: '#e8f5e8',
   },
-  videoButtonText: {
+  photoButtonText: {
     fontSize: 12,
     color: '#333',
     marginLeft: 8,
@@ -555,62 +503,10 @@ const styles = StyleSheet.create({
     color: 'white',
     marginLeft: 8,
   },
-  cameraContainer: {
-    flex: 1,
-    backgroundColor: 'black',
-  },
-  camera: {
-    flex: 1,
-  },
-  cameraOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-  },
-  cameraHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 20,
-    paddingTop: 50,
-  },
-  cancelButton: {
-    padding: 8,
-  },
-  cameraTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: 'white',
-    flex: 1,
-    textAlign: 'center',
-    marginRight: 40,
-  },
-  cameraFooter: {
-    position: 'absolute',
-    bottom: 50,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  recordButton: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#FF3B30',
-    alignItems: 'center',
-    justifyContent: 'center',
+  photoRecordingsList: {
     marginBottom: 16,
   },
-  recordingButton: {
-    backgroundColor: '#FF9500',
-  },
-  recordText: {
-    fontSize: 14,
-    color: 'white',
-    textAlign: 'center',
-  },
-  videoRecordingsList: {
-    marginBottom: 16,
-  },
-  videoRecordingItem: {
+  photoRecordingItem: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f8f9fa',
@@ -620,22 +516,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e0e0e0',
   },
-  videoRecordingInfo: {
+  photoRecordingInfo: {
     flex: 1,
     marginLeft: 12,
   },
-  videoRecordingType: {
+  photoRecordingType: {
     fontSize: 14,
     fontWeight: '600',
     color: '#333',
     marginBottom: 2,
   },
-  videoRecordingTime: {
+  photoRecordingTime: {
     fontSize: 12,
     color: '#666',
     marginBottom: 2,
   },
-  videoRecordingDuration: {
+  photoRecordingNumber: {
     fontSize: 12,
     color: '#007AFF',
     fontWeight: '500',

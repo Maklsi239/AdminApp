@@ -8,41 +8,39 @@ import {
   Modal,
   Dimensions,
   ActivityIndicator,
+  Image,
+  ScrollView,
 } from 'react-native';
 import { Camera, CameraType, CameraView } from 'expo-camera';
-import { Video } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
 import { deliveryService } from '../services/deliveryService';
 
 const { width, height } = Dimensions.get('window');
 
-interface VideoRecorderProps {
+interface PhotoCaptureProps {
   visible: boolean;
   onClose: () => void;
-  onVideoRecorded: (videoUrl: string) => void;
+  onPhotosCaptured: (photoUrls: string[]) => void;
   deliveryId: string;
-  recordingType: 'pickup' | 'dropoff';
+  captureType: 'pickup' | 'dropoff';
   deliveryPersonName: string;
 }
 
-const VideoRecorder: React.FC<VideoRecorderProps> = ({
+const PhotoCapture: React.FC<PhotoCaptureProps> = ({
   visible,
   onClose,
-  onVideoRecorded,
+  onPhotosCaptured,
   deliveryId,
-  recordingType,
+  captureType,
   deliveryPersonName,
 }) => {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingDuration, setRecordingDuration] = useState(0);
+  const [isCapturing, setIsCapturing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [recordedVideoUri, setRecordedVideoUri] = useState<string | null>(null);
+  const [capturedPhotos, setCapturedPhotos] = useState<string[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   
   const cameraRef = useRef<CameraView>(null);
-  const recordingRef = useRef<any>(null);
-  const durationInterval = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     getCameraPermissions();

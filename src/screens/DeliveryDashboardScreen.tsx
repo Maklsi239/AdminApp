@@ -15,11 +15,13 @@ import { supabase } from '../lib/supabase';
 interface DeliveryDashboardScreenProps {
   deliveryPerson: DeliveryPerson;
   onNavigateToDetails: (delivery: Delivery) => void;
+  onLogout: () => void;
 }
 
 export const DeliveryDashboardScreen: React.FC<DeliveryDashboardScreenProps> = ({
   deliveryPerson,
   onNavigateToDetails,
+  onLogout,
 }) => {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [deliveryRequests, setDeliveryRequests] = useState<Delivery[]>([]);
@@ -265,9 +267,14 @@ export const DeliveryDashboardScreen: React.FC<DeliveryDashboardScreenProps> = (
             {deliveryPerson.vehicleType} - {deliveryPerson.vehicleNumber}
           </Text>
         </View>
-        <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}>
-          <Ionicons name="refresh" size={24} color="#007AFF" />
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}>
+            <Ionicons name="refresh" size={24} color="#007AFF" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.logoutButton} onPress={onLogout}>
+            <Ionicons name="log-out-outline" size={24} color="#FF4444" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.statsContainer}>
@@ -351,7 +358,14 @@ const styles = StyleSheet.create({
     color: '#666',
     marginTop: 4,
   },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
   refreshButton: {
+    padding: 8,
+  },
+  logoutButton: {
     padding: 8,
   },
   statsContainer: {

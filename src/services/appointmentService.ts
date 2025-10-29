@@ -18,16 +18,62 @@ export const appointmentService = {
   // الحصول على جميع مواعيد الطبيب
   async getDoctorAppointments(doctorId: string): Promise<Appointment[]> {
     try {
-      const { data, error } = await supabase
+      // First get the appointments
+      const { data: appointments, error: appointmentsError } = await supabase
         .from('appointments')
         .select('*')
         .eq('doctor_id', doctorId)
         .order('appointment_date', { ascending: true })
         .order('appointment_time', { ascending: true });
 
-      if (error) throw error;
+      if (appointmentsError) throw appointmentsError;
 
-      return data.map(mapAppointmentFromDB);
+      if (!appointments || appointments.length === 0) {
+        return [];
+      }
+
+      // Get related data for each appointment
+      const appointmentsWithDetails = await Promise.all(
+        appointments.map(async (appointment) => {
+          // Get user details
+          const { data: user } = await supabase
+            .from('users')
+            .select('first_name, last_name, phone_number')
+            .eq('id', appointment.user_id)
+            .single();
+
+          // Get pet details
+          const { data: pet } = await supabase
+            .from('pets')
+            .select('name, type')
+            .eq('id', appointment.pet_id)
+            .single();
+
+          // Get service details
+          const { data: service } = await supabase
+            .from('services')
+            .select('name')
+            .eq('id', appointment.service_id)
+            .single();
+
+          // Create the appointment object with all details
+          const appointmentWithDetails = {
+            id: appointment.id,
+            patient_name: user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : 'غير محدد',
+            pet_name: pet?.name || 'غير محدد',
+            pet_type: pet?.type || 'غير محدد',
+            appointment_date: appointment.appointment_date,
+            appointment_time: appointment.appointment_time,
+            reason: service?.name || appointment.notes || 'غير محدد',
+            status: appointment.status,
+            patient_phone: user?.phone_number || 'غير محدد',
+          };
+
+          return appointmentWithDetails;
+        })
+      );
+
+      return appointmentsWithDetails.map(mapAppointmentFromDB);
     } catch (error) {
       console.error('Error fetching doctor appointments:', error);
       throw error;
@@ -40,7 +86,8 @@ export const appointmentService = {
     status: 'pending' | 'confirmed' | 'cancelled'
   ): Promise<Appointment[]> {
     try {
-      const { data, error } = await supabase
+      // First get the appointments
+      const { data: appointments, error: appointmentsError } = await supabase
         .from('appointments')
         .select('*')
         .eq('doctor_id', doctorId)
@@ -48,9 +95,54 @@ export const appointmentService = {
         .order('appointment_date', { ascending: true })
         .order('appointment_time', { ascending: true });
 
-      if (error) throw error;
+      if (appointmentsError) throw appointmentsError;
 
-      return data.map(mapAppointmentFromDB);
+      if (!appointments || appointments.length === 0) {
+        return [];
+      }
+
+      // Get related data for each appointment
+      const appointmentsWithDetails = await Promise.all(
+        appointments.map(async (appointment) => {
+          // Get user details
+          const { data: user } = await supabase
+            .from('users')
+            .select('first_name, last_name, phone_number')
+            .eq('id', appointment.user_id)
+            .single();
+
+          // Get pet details
+          const { data: pet } = await supabase
+            .from('pets')
+            .select('name, type')
+            .eq('id', appointment.pet_id)
+            .single();
+
+          // Get service details
+          const { data: service } = await supabase
+            .from('services')
+            .select('name')
+            .eq('id', appointment.service_id)
+            .single();
+
+          // Create the appointment object with all details
+          const appointmentWithDetails = {
+            id: appointment.id,
+            patient_name: user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : 'غير محدد',
+            pet_name: pet?.name || 'غير محدد',
+            pet_type: pet?.type || 'غير محدد',
+            appointment_date: appointment.appointment_date,
+            appointment_time: appointment.appointment_time,
+            reason: service?.name || appointment.notes || 'غير محدد',
+            status: appointment.status,
+            patient_phone: user?.phone_number || 'غير محدد',
+          };
+
+          return appointmentWithDetails;
+        })
+      );
+
+      return appointmentsWithDetails.map(mapAppointmentFromDB);
     } catch (error) {
       console.error('Error fetching appointments by status:', error);
       throw error;
@@ -62,16 +154,62 @@ export const appointmentService = {
     try {
       const today = new Date().toISOString().split('T')[0];
       
-      const { data, error } = await supabase
+      // First get the appointments
+      const { data: appointments, error: appointmentsError } = await supabase
         .from('appointments')
         .select('*')
         .eq('doctor_id', doctorId)
         .eq('appointment_date', today)
         .order('appointment_time', { ascending: true });
 
-      if (error) throw error;
+      if (appointmentsError) throw appointmentsError;
 
-      return data.map(mapAppointmentFromDB);
+      if (!appointments || appointments.length === 0) {
+        return [];
+      }
+
+      // Get related data for each appointment
+      const appointmentsWithDetails = await Promise.all(
+        appointments.map(async (appointment) => {
+          // Get user details
+          const { data: user } = await supabase
+            .from('users')
+            .select('first_name, last_name, phone_number')
+            .eq('id', appointment.user_id)
+            .single();
+
+          // Get pet details
+          const { data: pet } = await supabase
+            .from('pets')
+            .select('name, type')
+            .eq('id', appointment.pet_id)
+            .single();
+
+          // Get service details
+          const { data: service } = await supabase
+            .from('services')
+            .select('name')
+            .eq('id', appointment.service_id)
+            .single();
+
+          // Create the appointment object with all details
+          const appointmentWithDetails = {
+            id: appointment.id,
+            patient_name: user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : 'غير محدد',
+            pet_name: pet?.name || 'غير محدد',
+            pet_type: pet?.type || 'غير محدد',
+            appointment_date: appointment.appointment_date,
+            appointment_time: appointment.appointment_time,
+            reason: service?.name || appointment.notes || 'غير محدد',
+            status: appointment.status,
+            patient_phone: user?.phone_number || 'غير محدد',
+          };
+
+          return appointmentWithDetails;
+        })
+      );
+
+      return appointmentsWithDetails.map(mapAppointmentFromDB);
     } catch (error) {
       console.error('Error fetching today appointments:', error);
       throw error;

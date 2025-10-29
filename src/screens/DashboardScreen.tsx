@@ -35,6 +35,16 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'confirmed'>('all');
   const [selectedTab, setSelectedTab] = useState<'appointments' | 'boarding'>('appointments');
   const [loading, setLoading] = useState(true);
+  const [notification, setNotification] = useState<string | null>(null);
+
+  // Function to show new appointment notification
+  const setNewAppointmentNotification = (message: string) => {
+    setNotification(message);
+    // Auto-hide notification after 3 seconds
+    setTimeout(() => {
+      setNotification(null);
+    }, 3000);
+  };
 
   // تحميل المواعيد من قاعدة البيانات
   const loadAppointments = async () => {
@@ -304,11 +314,23 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             <Text style={styles.doctorName}>{doctorName}</Text>
             <Text style={styles.clinicName}>{clinicName}</Text>
           </View>
-          <TouchableOpacity onPress={onEditProfile} style={styles.profileButton}>
-            <Text style={styles.profileButtonText}>⚙️</Text>
-          </TouchableOpacity>
+          <View style={styles.headerButtons}>
+            <TouchableOpacity onPress={onEditProfile} style={styles.profileButton}>
+              <Text style={styles.profileButtonText}>⚙️</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>
+              <Text style={styles.logoutButtonText}>🚪</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
+
+      {/* Notification Display */}
+      {notification && (
+        <View style={styles.notificationContainer}>
+          <Text style={styles.notificationText}>{notification}</Text>
+        </View>
+      )}
 
       <View style={styles.statsContainer}>
         <View style={styles.statItem}>
@@ -487,6 +509,10 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     color: COLORS.textSecondary,
   },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
   profileButton: {
     width: 40,
     height: 40,
@@ -496,6 +522,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileButtonText: {
+    fontSize: FONT_SIZES.lg,
+  },
+  logoutButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.error,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutButtonText: {
     fontSize: FONT_SIZES.lg,
   },
   statsContainer: {
@@ -647,5 +684,19 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.md,
     color: COLORS.error,
     fontWeight: '500',
+  },
+  notificationContainer: {
+    backgroundColor: COLORS.success,
+    marginHorizontal: SPACING.lg,
+    marginVertical: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  notificationText: {
+    color: COLORS.secondary,
+    fontSize: FONT_SIZES.sm,
+    fontWeight: '600',
   },
 });

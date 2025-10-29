@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "vet-app",
-    "slug": "vet-app",
+    "slug": "doctors-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +13,8 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.vet-app"
     },
     "android": {
       "adaptiveIcon": {
@@ -25,6 +26,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3bac616d-2d9e-4cea-bf1e-1c8244d632c4"
+      }
     }
   }
 }

@@ -207,6 +207,7 @@ export default function App() {
           <DeliveryDashboardScreen
             deliveryPerson={currentDeliveryPerson}
             onNavigateToDetails={handleDeliverySelect}
+            onLogout={handleLogout}
           />
         ) : null;
       
